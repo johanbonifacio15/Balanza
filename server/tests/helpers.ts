@@ -2,7 +2,7 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { prisma } from "../src/lib/prisma";
 
-export const app = createApp();
+export const app = createApp({rateLimit: false});
 
 // Todos los usuarios de prueba usan este dominio:
 export const TEST_DOMAIN = "@test.balanza";

@@ -6,9 +6,25 @@ import { categoriesRouter } from "./modules/categories/categories.routes";
 import { requireAuth } from "./middleware/auth";
 import { budgetsRouter } from "./modules/budgets/budgets.routes";
 import { statsRouter } from "./modules/stats/stats.routes";
+import helmet from "helmet";
+import { createAuthLimiters } from "./middleware/rate-limit";
 
-export function createApp() {
+type AppOptions = {
+    // Los limitadores de intentos van activados salvo que se pida lo contrario (las pruebas)
+    rateLimit?: boolean;
+};
+
+export function createApp({ rateLimit = true }: AppOptions = {}) {
     const app = express();
+
+    const proxies = Number(process.env.TRUST_PROXY);
+
+    if (proxies > 0) {
+        app.set("trust proxy", proxies);
+    }
+
+    // Cabeceras de seguridad
+    app.use(helmet());
 
     app.use(cors());
     app.use(express.json());
@@ -21,6 +37,12 @@ export function createApp() {
         });
     });
 
+    if (rateLimit) {
+        const limiters = createAuthLimiters();
+
+        app.post("/api/auth/login", limiters.login);
+        app.post("/api/auth/register", limiters.register);
+    }
     // Rutas de autenticacion publicas
     app.use("/api/auth", authRouter);
 

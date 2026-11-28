@@ -1,12 +1,27 @@
-import {z} from "zod";
+import { z } from "zod";
+
+const emailSchema = z
+    .string({ error: "Escribe tu correo" })
+    .trim()
+    .min(1, "Escribe tu correo")
+    .pipe(z.email("Escribe un correo válido"));
 
 export const registerSchema = z.object({
-    name: z.string().trim().min(1).max(60),
-    email: z.email(),
-    password: z.string().min(8).max(72),
+    name: z
+        .string({ error: "Escribe tu nombre" })
+        .trim()
+        .min(1, "Escribe tu nombre")
+        .max(60, "El nombre no puede tener más de 60 caracteres"),
+    email: emailSchema,
+    password: z
+        .string({ error: "Escribe una contraseña" })
+        .min(8, "La contraseña debe tener al menos 8 caracteres")
+        .max(72, "La contraseña no puede tener más de 72 caracteres"),
 });
 
 export const loginSchema = z.object({
-    email: z.email(),
-    password: z.string().min(1),
+    email: emailSchema,
+    password: z
+        .string({ error: "Escribe tu contraseña" })
+        .min(1, "Escribe tu contraseña"),
 });

@@ -117,3 +117,44 @@ describe("sesión", () => {
         expect(fakeToken.status).toBe(401);
     });
 });
+
+describe("mensajes de error por campo", () => {
+    it.each([
+        ["falta la contraseña", { name: "Ana", email: `a${TEST_DOMAIN}` }, "password", "Escribe una contraseña"],
+        ["la contraseña es corta", { name: "Ana", email: `a${TEST_DOMAIN}`, password: "123" }, "password", "La contraseña debe tener al menos 8 caracteres"],
+        ["el correo está vacío", { name: "Ana", email: "", password: "12345678" }, "email", "Escribe tu correo"],
+        ["el correo es inválido", { name: "Ana", email: "no-es-correo", password: "12345678" }, "email", "Escribe un correo válido"],
+        ["el nombre está vacío", { name: "", email: `a${TEST_DOMAIN}`, password: "12345678" }, "name", "Escribe tu nombre"],
+    ])("registro: %s", async (_label, body, field, message) => {
+        const response = await request(app).post("/api/auth/register").send(body);
+
+        expect(response.status).toBe(400);
+        expect(response.body.fields[field]).toBe(message);
+    });
+
+    it.each([
+        ["falta la contraseña", { email: `a${TEST_DOMAIN}` }, "password", "Escribe tu contraseña"],
+        ["la contraseña está vacía", { email: `a${TEST_DOMAIN}`, password: "" }, "password", "Escribe tu contraseña"],
+        ["falta el correo", { password: "12345678" }, "email", "Escribe tu correo"],
+    ])("login: %s", async (_label, body, field, message) => {
+        const response = await request(app).post("/api/auth/login").send(body);
+
+        expect(response.status).toBe(400);
+        expect(response.body.fields[field]).toBe(message);
+    });
+
+    it("avisa en el campo del correo cuando ya está registrado", async () => {
+        const body = {
+            name: "Ana",
+            email: `repetido-campo-${Date.now()}${TEST_DOMAIN}`,
+            password: "12345678",
+        };
+
+        await request(app).post("/api/auth/register").send(body);
+
+        const response = await request(app).post("/api/auth/register").send(body);
+
+        expect(response.status).toBe(409);
+        expect(response.body.fields.email).toBe("Ese correo ya está registrado");
+    });
+});

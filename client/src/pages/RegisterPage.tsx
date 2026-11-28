@@ -2,8 +2,12 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router";
 import { AuthLayout } from "../components/AuthLayout";
+import { TextField } from "../components/TextField";
 import { useAuth } from "../context/authContext";
-import { fieldClass, primaryButtonClass } from "../lib/styles";
+import { ApiError } from "../lib/api";
+import { primaryButtonClass } from "../lib/styles";
+import { hasErrors, validateRegister } from "../lib/validation";
+import type { FieldErrors } from "../lib/validation";
 
 export function RegisterPage() {
     const { user, register } = useAuth();
@@ -11,22 +15,42 @@ export function RegisterPage() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [error, setError] = useState("");
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+    const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
     if (user) {
         return <Navigate to="/" replace />;
     }
 
+    function clearError(field: keyof FieldErrors) {
+        setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    }
+
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setError("");
+        setFormError("");
+
+        const errors = validateRegister(name, email, password);
+
+        setFieldErrors(errors);
+
+        if (hasErrors(errors)) {
+            return;
+        }
+
         setSubmitting(true);
 
         try {
             await register(name, email, password);
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Error inesperado");
+            if (err instanceof ApiError && err.fields) {
+                setFieldErrors(err.fields);
+            } else {
+                setFormError(
+                    err instanceof Error ? err.message : "Error inesperado",
+                );
+            }
         } finally {
             setSubmitting(false);
         }
@@ -37,44 +61,50 @@ export function RegisterPage() {
             title="Crear cuenta"
             subtitle="Empieza a llevar el control de tus gastos."
         >
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-                <label className="block text-sm font-medium">
-                    Nombre
-                    <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                        maxLength={60}
-                        className={fieldClass}
-                    />
-                </label>
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+                <TextField
+                    label="Nombre"
+                    type="text"
+                    autoComplete="name"
+                    maxLength={60}
+                    value={name}
+                    onChange={(e) => {
+                        setName(e.target.value);
+                        clearError("name");
+                    }}
+                    error={fieldErrors.name}
+                />
 
-                <label className="block text-sm font-medium">
-                    Correo
-                    <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        className={fieldClass}
-                    />
-                </label>
+                <TextField
+                    label="Correo"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => {
+                        setEmail(e.target.value);
+                        clearError("email");
+                    }}
+                    error={fieldErrors.email}
+                />
 
-                <label className="block text-sm font-medium">
-                    Contraseña
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        maxLength={72}
-                        className={fieldClass}
-                    />
-                </label>
+                <TextField
+                    label="Contraseña"
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={72}
+                    value={password}
+                    onChange={(e) => {
+                        setPassword(e.target.value);
+                        clearError("password");
+                    }}
+                    error={fieldErrors.password}
+                />
 
-                {error && <p className="text-sm text-expense">{error}</p>}
+                {formError && (
+                    <p role="alert" className="text-sm text-expense">
+                        {formError}
+                    </p>
+                )}
 
                 <button
                     type="submit"

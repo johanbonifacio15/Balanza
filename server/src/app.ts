@@ -26,7 +26,12 @@ export function createApp({ rateLimit = true }: AppOptions = {}) {
     // Cabeceras de seguridad
     app.use(helmet());
 
-    app.use(cors());
+    // Orígenes que pueden llamar a la API
+    const allowedOrigins = process.env.CORS_ORIGIN?.split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean);
+
+    app.use(cors({ origin: allowedOrigins?.length ? allowedOrigins : true }));
     app.use(express.json());
 
     // Endpoint para chequear el estado de la API

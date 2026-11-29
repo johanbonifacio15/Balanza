@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useDeleteCategory, useUpdateCategory } from "../hooks/useCategories";
 import type { Category } from "../types";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const inputClass =
     "min-w-0 flex-1 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -17,6 +18,7 @@ export function CategoryRow({ category }: { category: Category }) {
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState(category.name);
     const [color, setColor] = useState(category.color);
+    const [confirming, setConfirming] = useState(false);
 
     function handleSave(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -34,13 +36,15 @@ export function CategoryRow({ category }: { category: Category }) {
         setEditing(false);
     }
 
-    function handleDelete() {
-        const message =
-            "¿Eliminar esta categoría? Sus transacciones se quedarán sin categoría.";
+    function handleConfirmDelete() {
+        deleteCategory.mutate(category.id, {
+            onSuccess: () => setConfirming(false),
+        });
+    }
 
-        if (window.confirm(message)) {
-            deleteCategory.mutate(category.id);
-        }
+    function handleCancelDelete() {
+        setConfirming(false);
+        deleteCategory.reset();
     }
 
     if (editing) {
@@ -113,12 +117,22 @@ export function CategoryRow({ category }: { category: Category }) {
             </button>
 
             <button
-                onClick={handleDelete}
+                onClick={() => setConfirming(true)}
                 aria-label="Eliminar categoría"
                 className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-expense/10 hover:text-expense"
             >
                 <Trash2 size={16} />
             </button>
+            {confirming && (
+                <ConfirmDialog
+                    title="Eliminar categoría"
+                    message={`¿Eliminar «${category.name}»? Sus transacciones se quedarán sin categoría.`}
+                    pending={deleteCategory.isPending}
+                    error={deleteCategory.error?.message}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={handleCancelDelete}
+                />
+            )}
         </li>
     );
 }

@@ -4,9 +4,16 @@
 
 Gestor de gastos personales: registra ingresos y gastos en pesos o dólares, organízalos por categorías, ponles un límite mensual y mira a dónde se va tu dinero.
 
+## Demo
+
+**[balanza-lime.vercel.app](https://balanza-lime.vercel.app)**
+
+El servidor corre en el plan gratis de Render: si lleva un rato sin uso, la primera carga puede tardar hasta un minuto en despertar. Cualquiera puede registrarse con su propia cuenta.
+
 ## Funciones
 
 - **Cuentas de usuario** con registro, inicio de sesión y datos separados por usuario
+- **Acceso protegido**: límite de intentos, cabeceras de seguridad y mensajes de error claros bajo cada campo
 - **Transacciones** de ingreso y gasto en DOP o USD, con edición, eliminación y resumen de balance
 - **Categorías** con color propio, y un conjunto por defecto al registrarse
 - **Presupuestos mensuales** por categoría, con barra de progreso y aviso al acercarte o pasarte del límite
@@ -34,7 +41,7 @@ Gestor de gastos personales: registra ingresos y gastos en pesos o dólares, org
 | Parte | Tecnologías |
 | --- | --- |
 | Cliente | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Recharts |
-| Servidor | Node.js, Express, TypeScript, Zod, JWT, bcrypt |
+| Servidor | Node.js, Express, TypeScript, Zod, JWT, bcrypt, Helmet, express-rate-limit |
 | Base de datos | PostgreSQL (Neon) con Prisma ORM |
 | Calidad | Vitest, Supertest, GitHub Actions |
 
@@ -101,11 +108,13 @@ Abre <http://localhost:5173>. En desarrollo, Vite reenvía las llamadas `/api` a
 | `DATABASE_URL` | `server/.env` | Cadena de conexión de PostgreSQL |
 | `JWT_SECRET` | `server/.env` | Secreto con el que se firman los tokens |
 | `TEST_DATABASE_URL` | `server/.env` | Base de datos exclusiva para las pruebas |
+| `CORS_ORIGIN` | `server/.env` | Orígenes permitidos, separados por comas (en producción, el dominio del cliente) |
+| `TRUST_PROXY` | `server/.env` | Cantidad de proxies delante de la API, para leer la IP real (en Render, `1`; en local, vacía) |
 | `VITE_API_URL` | cliente | URL de la API, solo necesaria en producción |
 
 ## API
 
-Todas las rutas, salvo `/api/health`, el registro y el login, exigen el encabezado `Authorization: Bearer <token>`.
+Todas las rutas, salvo `/api/health`, el registro y el login, exigen el encabezado `Authorization: Bearer <token>`. El registro y el login tienen límite de intentos por IP y responden `429` al pasarse.
 
 | Recurso | Rutas |
 | --- | --- |
@@ -135,6 +144,16 @@ En cada pull request y en cada push a `main`, GitHub Actions corre:
 
 - **Cliente:** lint y build (incluye la revisión de tipos)
 - **Servidor:** revisión de tipos y pruebas contra un Postgres temporal, aplicando las migraciones desde cero
+
+## Despliegue
+
+| Parte | Servicio | Configuración |
+| --- | --- | --- |
+| Base de datos | Neon | Proyecto aparte para producción, con la cadena de conexión directa (sin pooler) |
+| API | Render (plan gratis) | Root `server`; build `npm install --include=dev && npx prisma generate && npx prisma migrate deploy`; start `npm start`; health check `/api/health` |
+| Cliente | Vercel | Root `client`; `vercel.json` reenvía las rutas a `index.html` |
+
+Variables de producción: en el servidor, `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `TRUST_PROXY` y `NODE_VERSION`; en el cliente, `VITE_API_URL` (sin barra final). Cada merge a `main` se despliega solo.
 
 ## Versiones
 

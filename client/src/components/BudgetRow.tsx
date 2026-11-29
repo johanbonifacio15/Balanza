@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { useDeleteBudget, useUpdateBudget } from "../hooks/useBudgets";
 import { formatMoney } from "../lib/format";
 import type { Budget } from "../types";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const inputClass =
     "w-32 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -24,7 +25,7 @@ export function BudgetRow({ budget }: { budget: Budget }) {
 
     const [editing, setEditing] = useState(false);
     const [amount, setAmount] = useState(budget.amount);
-
+    const [confirming, setConfirming] = useState(false);
     const limit = Number(budget.amount);
     const spent = Number(budget.spent);
     const percent = (spent / limit) * 100;
@@ -45,10 +46,15 @@ export function BudgetRow({ budget }: { budget: Budget }) {
         setEditing(false);
     }
 
-    function handleDelete() {
-        if (window.confirm("¿Eliminar este presupuesto?")) {
-            deleteBudget.mutate(budget.id);
-        }
+    function handleConfirmDelete() {
+        deleteBudget.mutate(budget.id, {
+            onSuccess: () => setConfirming(false),
+        });
+    }
+
+    function handleCancelDelete() {
+        setConfirming(false);
+        deleteBudget.reset();
     }
 
     if (editing) {
@@ -121,7 +127,7 @@ export function BudgetRow({ budget }: { budget: Budget }) {
                 </button>
 
                 <button
-                    onClick={handleDelete}
+                    onClick={() => setConfirming(true)}
                     aria-label="Eliminar presupuesto"
                     className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-expense/10 hover:text-expense"
                 >
@@ -157,6 +163,16 @@ export function BudgetRow({ budget }: { budget: Budget }) {
                     </span>
                 )}
             </div>
+            {confirming && (
+                <ConfirmDialog
+                    title="Eliminar presupuesto"
+                    message={`¿Eliminar el presupuesto de ${budget.category.name}?`}
+                    pending={deleteBudget.isPending}
+                    error={deleteBudget.error?.message}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={handleCancelDelete}
+                />
+            )}
         </li>
     );
 }

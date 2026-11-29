@@ -10,6 +10,7 @@ import { useDeleteTransaction } from "../hooks/useTransactions";
 import { formatDate, formatMoney } from "../lib/format";
 import type { Transaction } from "../types";
 import { CategoryBadge } from "./CategoryBadge";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
 import { TransactionForm } from "./TransactionForm";
 
@@ -24,10 +25,23 @@ export function TransactionList({
 
     const [editing, setEditing] = useState<Transaction | null>(null);
 
-    function handleDelete(id: number) {
-        if (window.confirm("¿Eliminar esta transacción?")) {
-            deleteTransaction.mutate(id);
+    const [deleting, setDeleting] = useState<Transaction | null>(null);
+
+    function handleConfirmDelete() {
+        if (!deleting) {
+            return;
         }
+
+        deleteTransaction.mutate(deleting.id, {
+            // Si se borró bien, se cierra el diálogo
+            onSuccess: () => setDeleting(null),
+        });
+    }
+
+    function handleCancelDelete() {
+        setDeleting(null);
+        // Limpia el error de un intento anterior
+        deleteTransaction.reset();
     }
 
     if (transactions.length === 0) {
@@ -113,7 +127,7 @@ export function TransactionList({
                             </button>
 
                             <button
-                                onClick={() => handleDelete(transaction.id)}
+                                onClick={() => setDeleting(transaction)}
                                 aria-label="Eliminar transacción"
                                 className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-expense/10 hover:text-expense"
                             >
@@ -135,6 +149,17 @@ export function TransactionList({
                         onDone={() => setEditing(null)}
                     />
                 </Modal>
+            )}
+
+                        {deleting && (
+                <ConfirmDialog
+                    title="Eliminar transacción"
+                    message={`¿Eliminar «${deleting.description}»? Esta acción no se puede deshacer.`}
+                    pending={deleteTransaction.isPending}
+                    error={deleteTransaction.error?.message}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={handleCancelDelete}
+                />
             )}
         </>
     );

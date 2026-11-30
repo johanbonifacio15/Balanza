@@ -46,8 +46,11 @@ export function TransactionList({
 
     if (transactions.length === 0) {
         return (
-            <div className="glass flex flex-col items-center rounded-2xl px-6 py-12 text-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-indigo-300">
+            <div
+                key={filtered ? "filtered" : "empty"}
+                className="glass flex flex-col items-center rounded-2xl px-6 py-12 text-center"
+            >                
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-indigo-300">
                     <Inbox size={20} />
                 </span>
                 <p className="mt-4 text-sm font-medium">

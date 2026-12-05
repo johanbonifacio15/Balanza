@@ -6,12 +6,16 @@ import {
     useUpdateTransaction,
 } from "../hooks/useTransactions";
 import { fieldClass, primaryButtonClass } from "../lib/styles";
+import { hasErrors, validateTransaction } from "../lib/validation";
+import type { FieldErrors } from "../lib/validation";
 import type {
     Currency,
     NewTransaction,
     Transaction,
     TransactionType,
 } from "../types";
+import { AmountField } from "./AmountField";
+import { TextField } from "./TextField";
 
 function today() {
     return new Date().toLocaleDateString("en-CA");
@@ -48,12 +52,25 @@ export function TransactionForm({
     const [categoryId, setCategoryId] = useState(
         transaction?.categoryId ? String(transaction.categoryId) : "",
     );
+    const [errors, setErrors] = useState<FieldErrors>({});
 
     const isPending = createTransaction.isPending || updateTransaction.isPending;
     const error = createTransaction.error ?? updateTransaction.error;
 
+    function clearError(field: keyof FieldErrors) {
+        setErrors((current) => ({ ...current, [field]: undefined }));
+    }
+
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        const found = validateTransaction(amount, description, date);
+
+        setErrors(found);
+
+        if (hasErrors(found)) {
+            return;
+        }
 
         const data: NewTransaction = {
             type,
@@ -84,6 +101,7 @@ export function TransactionForm({
     return (
         <form
             onSubmit={handleSubmit}
+            noValidate
             className={bare ? "" : "glass rounded-2xl p-5"}
         >
             {!bare && (
@@ -121,41 +139,37 @@ export function TransactionForm({
                     </select>
                 </label>
 
-                <label className="block text-sm font-medium text-foreground">
-                    Monto
-                    <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        required
-                        className={fieldClass}
-                    />
-                </label>
+                <AmountField
+                    label="Monto"
+                    value={amount}
+                    onChange={(value) => {
+                        setAmount(value);
+                        clearError("amount");
+                    }}
+                    error={errors.amount}
+                />
 
-                <label className="block text-sm font-medium text-foreground">
-                    Fecha
-                    <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        required
-                        className={fieldClass}
-                    />
-                </label>
+                <TextField
+                    label="Fecha"
+                    type="date"
+                    value={date}
+                    onChange={(e) => {
+                        setDate(e.target.value);
+                        clearError("date");
+                    }}
+                    error={errors.date}
+                />
 
-                <label className="block text-sm font-medium text-foreground">
-                    Descripción
-                    <input
-                        type="text"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        required
-                        maxLength={120}
-                        className={fieldClass}
-                    />
-                </label>
+                <TextField
+                    label="Descripción"
+                    maxLength={120}
+                    value={description}
+                    onChange={(e) => {
+                        setDescription(e.target.value);
+                        clearError("description");
+                    }}
+                    error={errors.description}
+                />
 
                 <label className="block text-sm font-medium text-foreground">
                     Categoría

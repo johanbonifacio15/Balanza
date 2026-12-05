@@ -1,7 +1,20 @@
-// Errores por campo: la clave es el campo y el valor, su mensaje
-export type FieldErrors = Partial<Record<"name" | "email" | "password", string>>;
+import { validateAmount } from "./amount";
 
-// Distingue "vacío" de "mal escrito", igual que el servidor
+// Errores por campo
+export type FieldErrors = Partial<
+    Record<
+        | "name"
+        | "email"
+        | "password"
+        | "amount"
+        | "description"
+        | "date"
+        | "categoryId",
+        string
+    >
+>;
+
+// Distingue "vacio" de "mal escrito" igual que el servidor
 function checkEmail(email: string) {
     const value = email.trim();
 
@@ -61,4 +74,44 @@ export function validateRegister(
 
 export function hasErrors(errors: FieldErrors) {
     return Object.keys(errors).length > 0;
+}
+
+export function validateTransaction(
+    amount: string,
+    description: string,
+    date: string,
+): FieldErrors {
+    const errors: FieldErrors = {};
+
+    const amountError = validateAmount(amount);
+
+    if (amountError) {
+        errors.amount = amountError;
+    }
+
+    if (!description.trim()) {
+        errors.description = "Escribe una descripción";
+    }
+
+    if (!date) {
+        errors.date = "Elige una fecha";
+    }
+
+    return errors;
+}
+
+export function validateBudget(categoryId: string, amount: string): FieldErrors {
+    const errors: FieldErrors = {};
+
+    if (!categoryId) {
+        errors.categoryId = "Elige una categoría";
+    }
+
+    const amountError = validateAmount(amount);
+
+    if (amountError) {
+        errors.amount = amountError;
+    }
+
+    return errors;
 }

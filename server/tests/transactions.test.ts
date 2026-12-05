@@ -51,6 +51,8 @@ describe("transacciones", () => {
         ["un monto negativo", { amount: -5 }],
         ["una descripción vacía", { description: "   " }],
         ["un tipo inválido", { type: "OTRO" }],
+        ["un monto con más de 2 decimales", { amount: 10.999 }],
+        ["un monto demasiado grande", { amount: 1e12 }],
     ])("rechaza %s", async (_label, changes) => {
         const response = await request(app)
             .post("/api/transactions")
@@ -220,4 +222,5 @@ describe("transacciones", () => {
 
         expect(again.status).toBe(404);
     });
+
 });

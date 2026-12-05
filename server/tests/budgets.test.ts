@@ -161,4 +161,16 @@ describe("presupuestos", () => {
 
         expect(response.body.some((budget: { id: number }) => budget.id === id)).toBe(false);
     });
+
+        it.each([
+        ["más de 2 decimales", 100.555],
+        ["un monto demasiado grande", 1e12],
+    ])("rechaza un límite con %s", async (_label, amount) => {
+        const response = await request(app)
+            .post("/api/budgets")
+            .set(auth(ana))
+            .send({ categoryId: await categoryId(ana, "Comida"), amount });
+
+        expect(response.status).toBe(400);
+    });
 });

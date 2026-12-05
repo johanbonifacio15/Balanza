@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { amountSchema } from "../../lib/amount";
 
 export const createTransactionSchema = z.object({
     type: z.enum(["INCOME", "EXPENSE"]),
-    amount: z.number().positive(),
+    amount: amountSchema,
     currency: z.enum(["DOP", "USD"]).optional(),
     description: z.string().trim().min(1).max(120),
     date: z.coerce.date().optional(),

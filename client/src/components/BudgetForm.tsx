@@ -3,18 +3,25 @@ import type { FormEvent } from "react";
 import { Link } from "react-router";
 import { useBudgets, useCreateBudget } from "../hooks/useBudgets";
 import { useCategories } from "../hooks/useCategories";
-import { fieldClass, primaryButtonClass } from "../lib/styles";
+import {
+    fieldClass,
+    fieldErrorClass,
+    primaryButtonClass,
+} from "../lib/styles";
+import { hasErrors, validateBudget } from "../lib/validation";
+import type { FieldErrors } from "../lib/validation";
 import type { Currency } from "../types";
+import { AmountField } from "./AmountField";
 
 export function BudgetForm() {
     const createBudget = useCreateBudget();
     const { data: categories } = useCategories();
     const { data: budgets } = useBudgets();
 
-    // Texto vacio = ninguna elegida hasta el momento
     const [categoryId, setCategoryId] = useState("");
     const [amount, setAmount] = useState("");
     const [currency, setCurrency] = useState<Currency>("DOP");
+    const [errors, setErrors] = useState<FieldErrors>({});
 
     const available = categories?.filter(
         (category) =>
@@ -25,8 +32,20 @@ export function BudgetForm() {
             ),
     );
 
+    function clearError(field: keyof FieldErrors) {
+        setErrors((current) => ({ ...current, [field]: undefined }));
+    }
+
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        const found = validateBudget(categoryId, amount);
+
+        setErrors(found);
+
+        if (hasErrors(found)) {
+            return;
+        }
 
         createBudget.mutate(
             { categoryId: Number(categoryId), amount: Number(amount), currency },
@@ -40,26 +59,42 @@ export function BudgetForm() {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="glass rounded-2xl p-5">
+        <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="glass rounded-2xl p-5"
+        >
             <h2 className="text-sm font-semibold">Nuevo presupuesto</h2>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <label className="block text-sm font-medium">
-                    Categoría
-                    <select
-                        value={categoryId}
-                        onChange={(e) => setCategoryId(e.target.value)}
-                        required
-                        className={fieldClass}
-                    >
-                        <option value="">Elige una categoría</option>
-                        {available?.map((category) => (
-                            <option key={category.id} value={category.id}>
-                                {category.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <div>
+                    <label className="block text-sm font-medium">
+                        Categoría
+                        <select
+                            value={categoryId}
+                            onChange={(e) => {
+                                setCategoryId(e.target.value);
+                                clearError("categoryId");
+                            }}
+                            className={
+                                errors.categoryId ? fieldErrorClass : fieldClass
+                            }
+                        >
+                            <option value="">Elige una categoría</option>
+                            {available?.map((category) => (
+                                <option key={category.id} value={category.id}>
+                                    {category.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+                    {errors.categoryId && (
+                        <p role="alert" className="mt-1 text-sm text-expense">
+                            {errors.categoryId}
+                        </p>
+                    )}
+                </div>
 
                 <label className="block text-sm font-medium">
                     Moneda
@@ -76,18 +111,15 @@ export function BudgetForm() {
                     </select>
                 </label>
 
-                <label className="block text-sm font-medium">
-                    Límite mensual
-                    <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        required
-                        className={fieldClass}
-                    />
-                </label>
+                <AmountField
+                    label="Límite mensual"
+                    value={amount}
+                    onChange={(value) => {
+                        setAmount(value);
+                        clearError("amount");
+                    }}
+                    error={errors.amount}
+                />
             </div>
 
             {categories && categories.length === 0 && (

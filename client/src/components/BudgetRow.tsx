@@ -5,6 +5,7 @@ import { useDeleteBudget, useUpdateBudget } from "../hooks/useBudgets";
 import { formatMoney } from "../lib/format";
 import type { Budget } from "../types";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { handleAmountChange, validateAmount } from "../lib/amount";
 
 const inputClass =
     "w-32 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -25,6 +26,7 @@ export function BudgetRow({ budget }: { budget: Budget }) {
 
     const [editing, setEditing] = useState(false);
     const [amount, setAmount] = useState(budget.amount);
+    const [amountError, setAmountError] = useState<string>();
     const [confirming, setConfirming] = useState(false);
     const limit = Number(budget.amount);
     const spent = Number(budget.spent);
@@ -34,6 +36,15 @@ export function BudgetRow({ budget }: { budget: Budget }) {
     function handleSave(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
+        // Se valida aquí, con un mensaje propio, antes de llamar a la API
+        const message = validateAmount(amount);
+
+        setAmountError(message);
+
+        if (message) {
+            return;
+        }
+
         updateBudget.mutate(
             { id: budget.id, data: { amount: Number(amount) } },
             { onSuccess: () => setEditing(false) },
@@ -42,6 +53,7 @@ export function BudgetRow({ budget }: { budget: Budget }) {
 
     function handleCancel() {
         setAmount(budget.amount);
+        setAmountError(undefined);
         updateBudget.reset();
         setEditing(false);
     }
@@ -60,19 +72,26 @@ export function BudgetRow({ budget }: { budget: Budget }) {
     if (editing) {
         return (
             <li className="px-4 py-3">
-                <form onSubmit={handleSave} className="flex items-center gap-2">
+                <form
+                    onSubmit={handleSave}
+                    noValidate
+                    className="flex items-center gap-2"
+                >
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">
                         {budget.category.name}
                     </span>
 
                     <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
                         value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        required
+                        onChange={(e) => {
+                            handleAmountChange(e, setAmount);
+                            setAmountError(undefined);
+                        }}
                         aria-label="Límite mensual"
+                        aria-invalid={amountError ? true : undefined}
                         className={inputClass}
                     />
 
@@ -94,6 +113,12 @@ export function BudgetRow({ budget }: { budget: Budget }) {
                         <X size={16} />
                     </button>
                 </form>
+
+                {amountError && (
+                    <p role="alert" className="mt-2 text-sm text-expense">
+                        {amountError}
+                    </p>
+                )}
 
                 {updateBudget.isError && (
                     <p className="mt-2 text-sm text-expense">

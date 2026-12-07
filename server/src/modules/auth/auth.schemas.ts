@@ -25,3 +25,14 @@ export const loginSchema = z.object({
         .string({ error: "Escribe tu contraseña" })
         .min(1, "Escribe tu contraseña"),
 });
+
+export const updateProfileSchema = z.object({
+    name: registerSchema.shape.name,
+});
+
+export const changePasswordSchema = z.object({
+    currentPassword: z
+        .string({ error: "Escribe tu contraseña actual" })
+        .min(1, "Escribe tu contraseña actual"),
+    newPassword: registerSchema.shape.password,
+});

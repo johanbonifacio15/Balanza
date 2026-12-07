@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
-import { TEST_DOMAIN } from "./helpers";
+import { TEST_DOMAIN, auth, createUser } from "./helpers";
 
 const WRONG = { email: `nadie${TEST_DOMAIN}`, password: "incorrecta" };
 
@@ -111,4 +111,23 @@ describe("límite de intentos", () => {
         expect(blocked.status).toBe(429);
         expect(other.status).toBe(401);
     });
+
+    it("bloquea el cambio de contraseña tras 10 intentos fallidos", async () => {
+        const user = await createUser();
+        const app = createApp();
+
+        const attempt = () =>
+            request(app)
+                .post("/api/auth/change-password")
+                .set(auth(user))
+                .send({ currentPassword: "incorrecta", newPassword: "nueva-12345" });
+
+        for (let i = 0; i < 10; i++) {
+            await attempt();
+        }
+
+        const response = await attempt();
+
+        expect(response.status).toBe(429);
+    }, 30_000);
 });

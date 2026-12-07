@@ -47,6 +47,7 @@ export function createApp({ rateLimit = true }: AppOptions = {}) {
 
         app.post("/api/auth/login", limiters.login);
         app.post("/api/auth/register", limiters.register);
+        app.post("/api/auth/change-password", limiters.password);
     }
     // Rutas de autenticacion publicas
     app.use("/api/auth", authRouter);

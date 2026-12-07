@@ -5,9 +5,15 @@ import { signToken } from "../../lib/jwt";
 import { getFieldErrors } from "../../lib/validation";
 import { requireAuth } from "../../middleware/auth";
 import { DEFAULT_CATEGORIES } from "../categories/default-categories";
-import { loginSchema, registerSchema } from "./auth.schemas";
+import {
+    changePasswordSchema,
+    loginSchema,
+    registerSchema,
+    updateProfileSchema,
+} from "./auth.schemas";
 
 export const authRouter = Router();
+
 
 const DUMMY_HASH = bcrypt.hashSync("contraseña-de-relleno", 10);
 
@@ -47,10 +53,13 @@ authRouter.post("/register", async (req, res) => {
             passwordHash,
             categories: { create: DEFAULT_CATEGORIES },
         },
-        select: { id: true, name: true, email: true },
+        select: { id: true, name: true, email: true, tokenVersion: true },
     });
 
-    res.status(201).json({ user, token: signToken(user.id) });
+    res.status(201).json({
+        user: { id: user.id, name: user.name, email: user.email },
+        token: signToken(user.id, user.tokenVersion),
+    });
 });
 
 // POST /api/auth/login
@@ -72,7 +81,6 @@ authRouter.post("/login", async (req, res) => {
         where: { email },
     });
 
-    // Se compara siempre aunque el usuario no exista
     const validPassword = await bcrypt.compare(
         password,
         user?.passwordHash ?? DUMMY_HASH,
@@ -85,7 +93,7 @@ authRouter.post("/login", async (req, res) => {
 
     res.json({
         user: { id: user.id, name: user.name, email: user.email },
-        token: signToken(user.id),
+        token: signToken(user.id, user.tokenVersion),
     });
 });
 
@@ -102,4 +110,83 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     }
 
     res.json(user);
+});
+
+// PATCH /api/auth/profile: cambia el nombre
+authRouter.patch("/profile", requireAuth, async (req, res) => {
+    const result = updateProfileSchema.safeParse(req.body);
+
+    if (!result.success) {
+        res.status(400).json({
+            error: "Datos inválidos",
+            fields: getFieldErrors(result.error),
+        });
+        return;
+    }
+
+    const user = await prisma.user.update({
+        where: { id: req.userId },
+        data: { name: result.data.name },
+        select: { id: true, name: true, email: true },
+    });
+
+    res.json(user);
+});
+
+// POST /api/auth/change-password: cambia la contraseña estando con sesion
+authRouter.post("/change-password", requireAuth, async (req, res) => {
+    const result = changePasswordSchema.safeParse(req.body);
+
+    if (!result.success) {
+        res.status(400).json({
+            error: "Datos inválidos",
+            fields: getFieldErrors(result.error),
+        });
+        return;
+    }
+
+    const { currentPassword, newPassword } = result.data;
+
+    const user = await prisma.user.findUnique({
+        where: { id: req.userId },
+    });
+
+    if (!user) {
+        res.status(404).json({ error: "Usuario no encontrado" });
+        return;
+    }
+
+    const validPassword = await bcrypt.compare(
+        currentPassword,
+        user.passwordHash,
+    );
+
+    if (!validPassword) {
+        res.status(400).json({
+            error: "La contraseña actual no es correcta",
+            fields: { currentPassword: "La contraseña actual no es correcta" },
+        });
+        return;
+    }
+
+    if (newPassword === currentPassword) {
+        res.status(400).json({
+            error: "La nueva contraseña debe ser distinta de la actual",
+            fields: {
+                newPassword: "La nueva contraseña debe ser distinta de la actual",
+            },
+        });
+        return;
+    }
+
+    const updated = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+            passwordHash: await bcrypt.hash(newPassword, 10),
+            tokenVersion: { increment: 1 },
+        },
+        select: { tokenVersion: true },
+    });
+
+    res.json({ token: signToken(user.id, updated.tokenVersion) });
 });

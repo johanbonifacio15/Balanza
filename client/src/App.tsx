@@ -7,6 +7,7 @@ import { AppLayout } from "./components/AppLayout";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { BudgetsPage } from "./pages/BudgetsPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { AccountPage } from "./pages/AccountPage";
 
 function App() {
     return (
@@ -20,6 +21,7 @@ function App() {
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />
                     <Route path="/budgets" element={<BudgetsPage />} />
+                    <Route path="/account" element={<AccountPage />} />
                 </Route>
             </Route>
         </Routes>

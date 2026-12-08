@@ -1,13 +1,7 @@
-import {
-    LayoutDashboard,
-    LayoutList,
-    LogOut,
-    PiggyBank,
-    Tags,
-} from "lucide-react";import { NavLink } from "react-router";
-import { useAuth } from "../context/authContext";
+import { NavLink } from "react-router";
+import { navItems } from "../lib/navItems";
 import { Logo } from "./Logo";
-import { ThemeToggle } from "./ThemeToggle";
+import { UserMenu } from "./UserMenu";
 
 function linkClass({ isActive }: { isActive: boolean }) {
     return `flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
@@ -18,67 +12,27 @@ function linkClass({ isActive }: { isActive: boolean }) {
 }
 
 export function Navbar() {
-    const { user, logout } = useAuth();
-
     return (
         <header className="sticky top-0 z-10 border-b border-border bg-surface backdrop-blur-xl">
-            <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
+            <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4">
                 <Logo />
-
-                <nav className="flex items-center gap-1">
-                    <NavLink
-                        to="/"
-                        end
-                        aria-label="Movimientos"
-                        className={linkClass}
-                    >
-                        <LayoutList size={18} />
-                        <span className="hidden sm:inline">Movimientos</span>
-                    </NavLink>
-
-                                        <NavLink
-                        to="/dashboard"
-                        aria-label="Dashboard"
-                        className={linkClass}
-                    >
-                        <LayoutDashboard size={18} />
-                        <span className="hidden sm:inline">Dashboard</span>
-                    </NavLink>
-
-                    <NavLink
-                        to="/categories"
-                        aria-label="Categorías"
-                        className={linkClass}
-                    >
-                        <Tags size={18} />
-                        <span className="hidden sm:inline">Categorías</span>
-                    </NavLink>
-
-                    <NavLink
-                        to="/budgets"
-                        aria-label="Presupuestos"
-                        className={linkClass}
-                    >
-                        <PiggyBank size={18} />
-                        <span className="hidden sm:inline">Presupuestos</span>
-                    </NavLink>
+                <nav
+                    aria-label="Secciones"
+                    className="hidden items-center gap-1 md:flex"
+                >
+                    {navItems.map(({ to, label, icon: Icon, end }) => (
+                        <NavLink
+                            key={to}
+                            to={to}
+                            end={end}
+                            className={linkClass}
+                        >
+                            <Icon size={18} />
+                            {label}
+                        </NavLink>
+                    ))}
                 </nav>
-
-                <div className="flex items-center gap-1">
-                    <span className="mr-2 hidden text-sm text-muted md:block">
-                        {user?.name}
-                    </span>
-
-                    <ThemeToggle />
-
-                    <button
-                        onClick={logout}
-                        aria-label="Cerrar sesión"
-                        className="rounded-lg p-2 text-muted transition-colors hover:bg-border/60 hover:text-foreground"
-                    >
-                        <LogOut size={18} />
-                    </button>
-                </div>
+                <UserMenu />
             </div>
         </header>
     );

@@ -7,6 +7,11 @@ export type AuthContextValue = {
     login: (email: string, password: string) => Promise<void>;
     register: (name: string, email: string, password: string) => Promise<void>;
     logout: () => void;
+    updateProfile: (name: string) => Promise<void>;
+    changePassword: (
+        currentPassword: string,
+        newPassword: string,
+    ) => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

@@ -1,9 +1,12 @@
 import type { FieldErrors } from "./validation";
 
+
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 const TOKEN_KEY = "balanza_token";
 
-// Error de la API
+// Evento que se dispara cuando la API dice que la sesion ya no sirve
+export const SESSION_EXPIRED_EVENT = "balanza:session-expired";
+
 export class ApiError extends Error {
     fields?: FieldErrors;
 
@@ -13,7 +16,7 @@ export class ApiError extends Error {
     }
 }
 
-// El token se guarda en localStorage para mantener la sesión al recargar
+// El token se guarda en localStorage para mantener la sesion al recargar
 export function getToken() {
     return localStorage.getItem(TOKEN_KEY);
 }
@@ -37,13 +40,21 @@ export async function api<T>(
         ...options,
         headers: {
             "Content-Type": "application/json",
-            // Si hay sesión, el token viaja en cada petición
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...options.headers,
         },
     });
 
     if (!response.ok) {
+        if (
+            response.status === 401 &&
+            token &&
+            !path.startsWith("/api/auth/login")
+        ) {
+            clearToken();
+            window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+        }
+
         const body = await response.json().catch(() => null);
 
         throw new ApiError(body?.error ?? "Error en la petición", body?.fields);

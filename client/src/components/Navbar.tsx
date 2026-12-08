@@ -4,6 +4,7 @@ import {
     LogOut,
     PiggyBank,
     Tags,
+    UserRound
 } from "lucide-react";import { NavLink } from "react-router";
 import { useAuth } from "../context/authContext";
 import { Logo } from "./Logo";
@@ -65,9 +66,16 @@ export function Navbar() {
                 </nav>
 
                 <div className="flex items-center gap-1">
-                    <span className="mr-2 hidden text-sm text-muted md:block">
-                        {user?.name}
-                    </span>
+                    <NavLink
+                        to="/account"
+                        aria-label="Mi cuenta"
+                        className={linkClass}
+                    >
+                        <UserRound size={18} />
+                        <span className="hidden max-w-32 truncate md:inline">
+                            {user?.name}
+                        </span>
+                    </NavLink>
 
                     <ThemeToggle />
 

@@ -9,7 +9,10 @@ export type FieldErrors = Partial<
         | "amount"
         | "description"
         | "date"
-        | "categoryId",
+        | "categoryId"
+        | "currentPassword"
+        | "newPassword"
+        | "confirmPassword",
         string
     >
 >;
@@ -111,6 +114,44 @@ export function validateBudget(categoryId: string, amount: string): FieldErrors 
 
     if (amountError) {
         errors.amount = amountError;
+    }
+
+    return errors;
+}
+
+export function validateProfile(name: string): FieldErrors {
+    const errors: FieldErrors = {};
+
+    if (!name.trim()) {
+        errors.name = "Escribe tu nombre";
+    }
+
+    return errors;
+}
+
+export function validatePasswordChange(
+    current: string,
+    next: string,
+    confirm: string,
+): FieldErrors {
+    const errors: FieldErrors = {};
+
+    if (!current) {
+        errors.currentPassword = "Escribe tu contraseña actual";
+    }
+
+    if (!next) {
+        errors.newPassword = "Escribe la nueva contraseña";
+    } else if (next.length < 8) {
+        errors.newPassword = "La contraseña debe tener al menos 8 caracteres";
+    } else if (next === current) {
+        errors.newPassword = "La nueva contraseña debe ser distinta de la actual";
+    }
+
+    if (!confirm) {
+        errors.confirmPassword = "Repite la nueva contraseña";
+    } else if (confirm !== next) {
+        errors.confirmPassword = "Las contraseñas no coinciden";
     }
 
     return errors;
